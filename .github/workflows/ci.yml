@@ -1,0 +1,19 @@
+name: Build and test
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: docker build -t encodeharbor:test .
+      - name: Real-media and API tests
+        run: docker run --rm --entrypoint python -v "$PWD/tests:/tests:ro" encodeharbor:test -m unittest discover -s /tests -v
+      - name: Verify Unraid XML
+        run: python -c "import xml.etree.ElementTree as ET; ET.parse('unraid/encodeharbor-local.xml'); ET.parse('unraid/encodeharbor.xml')"

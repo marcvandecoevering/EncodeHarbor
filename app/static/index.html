@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#142b29"><title>EncodeHarbor</title>
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/style.css"><script src="/static/app.js" defer></script>
+</head>
+<body>
+  <div id="workspace" class="shell">
+    <aside class="sidebar">
+      <a class="brand" href="#overview"><img src="/static/icon.svg" width="34" height="34" alt=""><span>EncodeHarbor<span class="brand-small">VIDEO WORKSPACE</span></span></a>
+      <nav aria-label="Main navigation">
+        <a href="#overview" data-view="overview" class="nav-link active"><span aria-hidden="true">▦</span> Overview</a>
+        <a href="#queue" data-view="queue" class="nav-link"><span aria-hidden="true">≡</span> All files <span id="nav-count" class="nav-count">0</span></a>
+        <a href="#settings" data-view="settings" class="nav-link"><span aria-hidden="true">⚙</span> Settings</a>
+      </nav>
+      <div class="sidebar-bottom"><div class="local-badge"><span class="dot"></span> Local by design</div><p>Powered by FFmpeg<br><span id="version">v1.0.0</span></p></div>
+    </aside>
+    <main>
+      <header class="topbar"><span id="breadcrumb">Workspace / Overview</span><span class="engine-badge"><span id="engine-dot" class="dot"></span><span id="engine-label">Connecting</span></span></header>
+      <div id="notice" class="notice" role="status" hidden></div>
+      <section id="view-overview" class="view">
+        <div class="page-heading"><div><p class="eyebrow">A LITTLE LIGHTER. A LOT SIMPLER.</p><h1>Your videos, streamlined.</h1><p class="muted">Drop files in your input folder. We’ll take it from there.</p></div><button id="scan" class="secondary">↻ <span>Scan folder</span></button></div>
+        <div class="hero">
+          <div class="hero-copy"><span class="hero-kicker"><span class="dot"></span> THE WATCH FOLDER IS READY</span><h2>Big files.<br><span>Smaller footprint.</span></h2><p>Automatic compression, right on your server.<br>Verified output. Optional input cleanup.</p><div class="hero-tags"><span>MP4 · H.264</span><span id="hero-profile">Balanced quality</span><span>CPU encoding</span></div></div>
+          <div class="hero-art" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="video-block back"><div class="film-holes"></div><span>▶</span></div><div class="video-block front"><span>▶</span><small>LESS IS MORE</small></div><div class="art-mark">↙</div></div>
+        </div>
+        <div class="stats"><article><span class="stat-label">OUTPUT REDUCTION</span><strong id="saved">0 B</strong><span class="stat-foot">Compared with original files</span></article><article><span class="stat-label">FILES COMPLETED</span><strong id="completed">0</strong><span class="stat-foot">Delivered & verified</span></article><article><span class="stat-label">IN THE QUEUE</span><strong id="pending">0</strong><span class="stat-foot" id="queue-note">Ready for the next job</span></article></div>
+        <div class="section-heading"><div><h2>Recent activity <span id="recent-count" class="count">0</span></h2><p class="muted">Every file, from arrival to finish.</p></div><div class="actions"><button id="pause" class="secondary">Pause queue</button><a href="#queue" class="text-link">View all files ↗</a></div></div>
+        <div id="recent-jobs" class="job-list"></div>
+        <div class="pipeline"><div><span class="step">01</span><div><b>Drop it in</b><p>Your mounted input folder</p></div></div><span class="pipeline-arrow">→</span><div><span class="step">02</span><div><b>Make it lighter</b><p>Encode, then verify</p></div></div><span class="pipeline-arrow">→</span><div><span class="step">03</span><div><b>Ready to use</b><p>Compressed or original</p></div></div></div>
+      </section>
+
+      <section id="view-queue" class="view" hidden>
+        <div class="page-heading"><div><p class="eyebrow">YOUR ENCODING HISTORY</p><h1>Every file. One place.</h1><p class="muted">Track progress, find a file or retry a job.</p></div></div>
+        <div class="filters"><label class="search-label"><span class="sr-only">Search files</span><input id="search" type="search" placeholder="Search by filename…"></label><label><span class="sr-only">Filter status</span><select id="filter"><option value="all">All statuses</option><option value="active">In progress & queued</option><option value="completed">Completed</option><option value="skipped">Skipped</option><option value="failed">Needs attention</option></select></label></div>
+        <div id="all-jobs" class="job-list"></div><div class="pagination"><button id="previous" class="secondary">← Previous</button><span id="page-label">Page 1 of 1</span><button id="next" class="secondary">Next →</button></div>
+      </section>
+
+      <section id="view-settings" class="view" hidden>
+        <div class="page-heading"><div><p class="eyebrow">SET IT. LET IT RUN.</p><h1>Your encoding recipe.</h1><p class="muted">Changes apply when the next file starts.</p></div></div>
+        <form id="settings-form">
+          <section class="settings-panel"><h2>Find your balance</h2><p class="muted">All profiles keep the original resolution and frame rate. Compression is lossy.</p><div class="profiles">
+            <label class="profile"><input type="radio" name="profile" value="quality"><span class="profile-icon">◈</span><b>High quality</b><span>More detail.<br>Larger output.</span><small>H.264 · CRF 18</small></label>
+            <label class="profile"><input type="radio" name="profile" value="balanced" checked><span class="profile-icon">◒</span><b>Balanced</b><span>A useful middle ground<br>for everyday video.</span><small>H.264 · CRF 23</small></label>
+            <label class="profile"><input type="radio" name="profile" value="compact"><span class="profile-icon">◇</span><b>Small file</b><span>Less storage.<br>More compression.</span><small>H.264 · CRF 28</small></label>
+          </div></section>
+          <section class="settings-panel"><h2>Keep things running smoothly</h2><div class="setting-fields"><label>CPU threads<input id="threads" type="number" min="1" max="32" required><small>One video at a time. Leave room for other apps.</small></label><label>File settling time <span>(seconds)</span><input id="settle" type="number" min="5" max="3600" required><small>Wait for a file to stop changing before encoding.</small></label><label>Free space reserve <span>(GiB)</span><input id="reserve" type="number" min="1" max="10000" required><small>Keep this much free on work and output storage.</small></label></div><label class="switch-row"><input id="delete-input" type="checkbox"><span><b>Empty input after conversion</b><small>Remove each source file only after its output has been verified. Requires a writable input mount.</small></span></label><p class="settings-foot">Output is always delivered. If compression does not make a file smaller, its original is copied to output with its original format.</p></section>
+          <section class="settings-panel"><h2>Working hours</h2><p class="muted">Run when it suits your server. The current job finishes when the window closes.</p>
+            <label class="switch-row"><input id="schedule-enabled" type="checkbox"><span><b>Only start jobs during working hours</b><small>Off means the queue can run at any time. Folder scanning always continues.</small></span></label>
+            <div id="schedule-fields"><div class="schedule-times"><label>Start time<input id="schedule-start" type="time" required value="22:00"></label><label>End time<input id="schedule-end" type="time" required value="07:00"></label><label>Time zone<input id="schedule-timezone" type="text" required value="Europe/Amsterdam" list="timezones"><datalist id="timezones"><option value="Europe/Amsterdam"><option value="Europe/London"><option value="UTC"><option value="America/New_York"><option value="America/Los_Angeles"><option value="Asia/Tokyo"><option value="Australia/Sydney"></datalist></label></div>
+            <fieldset class="working-days"><legend>Start on these days</legend><label><input type="checkbox" name="schedule-day" value="0" checked><span>Mon</span></label><label><input type="checkbox" name="schedule-day" value="1" checked><span>Tue</span></label><label><input type="checkbox" name="schedule-day" value="2" checked><span>Wed</span></label><label><input type="checkbox" name="schedule-day" value="3" checked><span>Thu</span></label><label><input type="checkbox" name="schedule-day" value="4" checked><span>Fri</span></label><label><input type="checkbox" name="schedule-day" value="5" checked><span>Sat</span></label><label><input type="checkbox" name="schedule-day" value="6" checked><span>Sun</span></label></fieldset><p class="settings-foot">Overnight windows belong to their starting day. Equal start and end times mean 24 hours on the selected days. Times follow the chosen time zone, including daylight saving time.</p></div></section>
+          <section class="settings-panel"><h2>Your folders</h2><p class="muted">Set these mounts in Docker or your Unraid template.</p><div class="folder-grid"><div><small>INPUT</small><code id="path-input">/input</code></div><div><small>OUTPUT</small><code id="path-output">/output</code></div><div><small>WORKSPACE</small><code id="path-work">/work</code></div></div><p class="settings-foot">Input cleanup is optional and off by default. HDR files are delivered unchanged. The first video and audio track are used; extra tracks, subtitles and metadata are not copied.</p></section>
+          <div class="save-row"><span id="settings-message" role="status"></span><button class="primary" type="submit">Save settings <span>↗</span></button></div>
+        </form>
+      </section>
+      <footer><span>EncodeHarbor <span class="footer-divider">/</span> Make room for more.</span><span>No cloud. No uploads. Just your server.</span></footer>
+    </main>
+  </div>
+  <template id="job-template"><article class="job"><div class="file-icon" aria-hidden="true">▷</div><div class="job-main"><div class="job-title"></div><div class="job-meta"></div><progress max="100" value="0" hidden></progress><div class="job-error" hidden></div></div><div class="job-result"></div><span class="status"></span><button class="retry text-button" hidden>Retry ↻</button></article></template>
+</body>
+</html>

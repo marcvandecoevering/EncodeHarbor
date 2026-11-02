@@ -1,0 +1,30 @@
+services:
+  encodeharbor:
+    build: .
+    image: encodeharbor:1.0.0
+    container_name: encodeharbor
+    ports:
+      - "${EH_BIND_ADDRESS:-127.0.0.1}:${EH_PORT:-8080}:8080"
+    environment:
+      PUID: "${PUID:-99}"
+      PGID: "${PGID:-100}"
+    volumes:
+      - "${EH_CONFIG_PATH:-./.runtime/config}:/config"
+      - "${EH_INPUT_PATH:-./.runtime/input}:/input:rw"
+      - "${EH_OUTPUT_PATH:-./.runtime/output}:/output"
+      - "${EH_WORK_PATH:-./.runtime/work}:/work"
+    restart: unless-stopped
+    stop_grace_period: 30s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETUID
+      - SETGID
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

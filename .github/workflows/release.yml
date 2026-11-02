@@ -1,0 +1,57 @@
+name: Publish container
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+permissions:
+  contents: write
+  packages: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set release metadata
+        env:
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          VERSION=$(python -c "from app.engine import VERSION; print(VERSION)")
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "IMAGE=ghcr.io/${REPOSITORY,,}" >> "$GITHUB_ENV"
+          if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "v$VERSION" ]]; then exit 1; fi
+      - name: Build the release image
+        run: docker build --pull --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" --label "org.opencontainers.image.version=$VERSION" --label "org.opencontainers.image.revision=$GITHUB_SHA" -t "$IMAGE:$VERSION" .
+      - name: Test the exact release image
+        run: docker run --rm --user 99:100 --entrypoint python -v "$PWD/tests:/tests:ro" "$IMAGE:$VERSION" -m unittest discover -s /tests -v
+      - name: Collect corresponding sources from the release image
+        run: |
+          mkdir -p source-packages release-assets
+          docker run --rm --entrypoint python -v "$PWD/scripts:/scripts:ro" -v "$PWD/source-packages:/sources" "$IMAGE:$VERSION" /scripts/collect-sources.py
+          cp source-packages/installed-packages.tsv release-assets/
+          tar -C source-packages -cf - . | split -b 500M -d - release-assets/debian-sources.tar.part-
+          cd release-assets
+          sha256sum debian-sources.tar.part-* > SHA256SUMS
+      - name: Generate image software bill of materials
+        uses: anchore/sbom-action@v0
+        with:
+          image: ${{ env.IMAGE }}:${{ env.VERSION }}
+          format: spdx-json
+          output-file: release-assets/sbom.spdx.json
+          upload-artifact: false
+          upload-release-assets: false
+      - name: Publish release attachments
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view "v$VERSION" >/dev/null 2>&1 || gh release create "v$VERSION" --target "$GITHUB_SHA" --title "EncodeHarbor $VERSION" --notes-file CHANGELOG.md
+          gh release upload "v$VERSION" release-assets/* --clobber
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish the tested image
+        run: |
+          docker tag "$IMAGE:$VERSION" "$IMAGE:latest"
+          docker push "$IMAGE:$VERSION"
+          docker push "$IMAGE:latest"
