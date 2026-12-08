@@ -2,15 +2,49 @@ name: Publish container
 on:
   push:
     tags: ['v*.*.*']
+  schedule:
+    - cron: '53 5 * * 1'
   workflow_dispatch:
 permissions:
   contents: write
   packages: write
+concurrency:
+  group: encodeharbor-publication-${{ github.event_name == 'pull_request' && github.ref || 'release' }}
+  cancel-in-progress: false
 jobs:
+  scan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      needed: ${{ steps.plan.outputs.needed }}
+      baseline: ${{ steps.plan.outputs.baseline }}
+    steps:
+      - if: github.event_name == 'schedule'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - id: plan
+        if: github.event_name == 'schedule'
+        run: python3 .github/weekly_scan.py plan
   release:
+    needs: scan
+    if: github.event_name != 'schedule' || needs.scan.outputs.needed == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Use the deployed source revision for security rebuilds
+        if: github.event_name == 'schedule'
+        env:
+          BASELINE: ${{ needs.scan.outputs.baseline }}
+        run: |
+          docker pull "$BASELINE"
+          revision=$(docker inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$BASELINE")
+          [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
+          cp .github/weekly_scan.py "$RUNNER_TEMP/weekly_scan.py"
+          git fetch origin "$revision"
+          git checkout --detach "$revision"
+          python3 "$RUNNER_TEMP/weekly_scan.py" prepare-python
       - name: Set release metadata
         env:
           REPOSITORY: ${{ github.repository }}
@@ -20,9 +54,14 @@ jobs:
           echo "IMAGE=ghcr.io/${REPOSITORY,,}" >> "$GITHUB_ENV"
           if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "v$VERSION" ]]; then exit 1; fi
       - name: Build the release image
-        run: docker build --pull --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" --label "org.opencontainers.image.version=$VERSION" --label "org.opencontainers.image.revision=$GITHUB_SHA" -t "$IMAGE:$VERSION" .
+        run: docker build --pull --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" --label "org.opencontainers.image.version=$VERSION" --label "org.opencontainers.image.revision=$(git rev-parse HEAD)" -t "$IMAGE:$VERSION" .
       - name: Test the exact release image
         run: docker run --rm --user 99:100 --entrypoint python -v "$PWD/tests:/tests:ro" "$IMAGE:$VERSION" -m unittest discover -s /tests -v
+      - name: Verify that the security patch resolves the findings
+        if: github.event_name == 'schedule'
+        env:
+          BASELINE: ${{ needs.scan.outputs.baseline }}
+        run: python3 "$RUNNER_TEMP/weekly_scan.py" verify "$IMAGE:$VERSION"
       - name: Collect corresponding sources from the release image
         run: |
           mkdir -p source-packages release-assets
