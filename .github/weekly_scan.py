@@ -51,5 +51,7 @@ else:
     before = scan(os.environ["BASELINE"])
     after = scan(sys.argv[2], local=True)
     targets = {key for key, fixed in before.items() if fixed}
+    print('Remaining targets:', sorted(targets.intersection(after)), flush=True)
+    print('New findings:', sorted(after.keys() - before.keys()), flush=True)
     if not targets or targets.intersection(after) or after.keys() - before.keys():
         raise RuntimeError("Candidate must resolve targeted findings without introducing new findings")
