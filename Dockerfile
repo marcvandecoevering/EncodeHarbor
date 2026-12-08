@@ -5,7 +5,7 @@ RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-reco
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt && python -m pip uninstall -y pip && rm -rf /usr/local/lib/python3.12/ensurepip
 COPY app ./app
 COPY LICENSE THIRD_PARTY.md ./
 COPY docker-entrypoint.sh /usr/local/bin/encodeharbor-entrypoint

@@ -49,6 +49,7 @@ jobs:
           cp .github/weekly_scan.py "$RUNNER_TEMP/weekly_scan.py"
           git fetch origin "$revision"
           git checkout --detach "$revision"
+          git show "$GITHUB_SHA:Dockerfile" > Dockerfile
           python3 "$RUNNER_TEMP/weekly_scan.py" prepare-python
       - name: Set release metadata
         env:

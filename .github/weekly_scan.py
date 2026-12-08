@@ -38,7 +38,7 @@ if sys.argv[1] == "plan":
 elif sys.argv[1] == "prepare-python":
     import re
     findings = scan(os.environ["BASELINE"])
-    affected = {pkg.lower() for (kind, pkg, _), fixed in findings.items() if kind == "pip" and fixed}
+    affected = {pkg.lower() for (kind, pkg, _), fixed in findings.items() if kind == "python-pkg" and fixed}
     requirements = Path("requirements.txt")
     lines = []
     for line in requirements.read_text().splitlines():
