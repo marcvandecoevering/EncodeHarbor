@@ -5,6 +5,11 @@ on:
   schedule:
     - cron: '53 5 * * 1'
   workflow_dispatch:
+    inputs:
+      security_only:
+        description: Run the weekly security check
+        type: boolean
+        default: false
 permissions:
   contents: write
   packages: write
@@ -20,21 +25,21 @@ jobs:
       needed: ${{ steps.plan.outputs.needed }}
       baseline: ${{ steps.plan.outputs.baseline }}
     steps:
-      - if: github.event_name == 'schedule'
+      - if: (github.event_name == 'schedule' || inputs.security_only == true)
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
       - id: plan
-        if: github.event_name == 'schedule'
+        if: (github.event_name == 'schedule' || inputs.security_only == true)
         run: python3 .github/weekly_scan.py plan
   release:
     needs: scan
-    if: github.event_name != 'schedule' || needs.scan.outputs.needed == 'true'
+    if: (github.event_name != 'schedule' && inputs.security_only != true) || needs.scan.outputs.needed == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Use the deployed source revision for security rebuilds
-        if: github.event_name == 'schedule'
+        if: (github.event_name == 'schedule' || inputs.security_only == true)
         env:
           BASELINE: ${{ needs.scan.outputs.baseline }}
         run: |
@@ -58,7 +63,7 @@ jobs:
       - name: Test the exact release image
         run: docker run --rm --user 99:100 --entrypoint python -v "$PWD/tests:/tests:ro" "$IMAGE:$VERSION" -m unittest discover -s /tests -v
       - name: Verify that the security patch resolves the findings
-        if: github.event_name == 'schedule'
+        if: (github.event_name == 'schedule' || inputs.security_only == true)
         env:
           BASELINE: ${{ needs.scan.outputs.baseline }}
         run: python3 "$RUNNER_TEMP/weekly_scan.py" verify "$IMAGE:$VERSION"
