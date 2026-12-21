@@ -43,11 +43,19 @@ jobs:
         env:
           BASELINE: ${{ needs.scan.outputs.baseline }}
         run: |
-          docker pull "$BASELINE"
+          for attempt in 1 2 3; do
+              docker pull "$BASELINE" && break
+            if [ "$attempt" = 3 ]; then exit 1; fi
+            sleep $((attempt * 3))
+          done
           revision=$(docker inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$BASELINE")
           [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
           cp .github/weekly_scan.py "$RUNNER_TEMP/weekly_scan.py"
-          git fetch origin "$revision"
+          for attempt in 1 2 3; do
+              git fetch origin "$revision" && break
+            if [ "$attempt" = 3 ]; then exit 1; fi
+            sleep $((attempt * 3))
+          done
           git checkout --detach "$revision"
           git show "$GITHUB_SHA:Dockerfile" > Dockerfile
           python3 "$RUNNER_TEMP/weekly_scan.py" prepare-python
@@ -98,5 +106,13 @@ jobs:
       - name: Publish the tested image
         run: |
           docker tag "$IMAGE:$VERSION" "$IMAGE:latest"
-          docker push "$IMAGE:$VERSION"
-          docker push "$IMAGE:latest"
+          for attempt in 1 2 3; do
+              docker push "$IMAGE:$VERSION" && break
+            if [ "$attempt" = 3 ]; then exit 1; fi
+            sleep $((attempt * 3))
+          done
+          for attempt in 1 2 3; do
+              docker push "$IMAGE:latest" && break
+            if [ "$attempt" = 3 ]; then exit 1; fi
+            sleep $((attempt * 3))
+          done

@@ -3,9 +3,20 @@ import json
 import os
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 SCANNER = "aquasec/trivy:0.76.1@sha256:790fd66d1697395d8693d1acaa1ea702406a20f109b6fc7bac8db623eca6c06c"
+
+def registry_read(args):
+    for attempt in range(3):
+        try:
+            subprocess.run(args, check=True, timeout=300)
+            return
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+            if attempt == 2:
+                raise
+            time.sleep(3 * (attempt + 1))
 
 def scan(reference, local=False):
     directory = Path(os.environ["RUNNER_TEMP"]) / "weekly-scan"
@@ -19,7 +30,7 @@ def scan(reference, local=False):
         args.extend(["--input", "/reports/candidate.tar"])
     else:
         args.extend(["--image-src", "remote", "--platform", "linux/amd64", reference])
-    subprocess.run(args, check=True)
+    registry_read(args)
     report = json.loads((directory / "scan.json").read_text())
     if report.get("SchemaVersion") != 2 or not any(r.get("Class") == "os-pkgs" and r.get("Packages") for r in report["Results"]):
         raise RuntimeError("Incomplete vulnerability scan")
@@ -28,7 +39,7 @@ def scan(reference, local=False):
 
 image = "ghcr.io/" + os.environ["GITHUB_REPOSITORY"].lower() + ":latest"
 if sys.argv[1] == "plan":
-    subprocess.run(["docker", "pull", "--platform", "linux/amd64", image], check=True)
+    registry_read(["docker", "pull", "--platform", "linux/amd64", image])
     ref = subprocess.check_output(["docker", "inspect", "--format", "{{index .RepoDigests 0}}", image], text=True).strip()
     needed = any(scan(ref).values())
     with open(os.environ["GITHUB_OUTPUT"], "a") as output:
